@@ -4,16 +4,18 @@
 
 void main (void)
 {
-    WDTCTL = WDTPW | WDTHOLD;
-    P4DIR |= BIT7;
-    while(1){
-        P4OUT ^= BIT7;
-        for(volatile uint16_t i = 0; i < 30000; i++){
-
-
-        }
-
-
-    }
+    WDTCTL = WDTPW | WDTHOLD; //podesavanje watchdog timera
+    P4DIR |= BIT7; //postavljanje diode na out
+    TA0CCTL0 |= CCIE; //ukljucivanje interrupta 
+    TA0CCR0 = 16384 - 1; //podesavanje vrednosti dokle ce tajmer da broji
+    TA0CTL = TASSEL__ACLK | MC__UP; //podesavanje tajmera da bude aclk u up modu
+   __enable_interrupt();
+    while(1){}
         
 }    
+
+#pragma vector = TIMER0_A0_VECTOR
+__interrupt void tajmer_isr(void)
+{
+    P4OUT ^= BIT7;
+}
