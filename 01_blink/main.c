@@ -1,6 +1,13 @@
 #include <msp430.h>
 #include <stdint.h>
 
+void uart_send_string(const char *s){
+    while( *s != '\0'){
+        while((UCA1IFG & UCTXIFG) == 0){} //asking if buffer is taken, if it is then do nothing
+        UCA1TXBUF = *s;
+        s++;
+    }
+}
 
 void main (void)
 {
@@ -14,11 +21,9 @@ void main (void)
     UCA1CTL1 |= UCSSEL1; // enable SMCLK for baud rate
 
     UCA1CTL1 &= ~UCSWRST; // enabled uart
-    __delay_cycles(10486); // waiting 
-    while((UCA1IFG & UCTXIFG) == 0){} //asking if buffer is taken, if it is then do nothing
-    UCA1TXBUF = 'A'; // writing A in TX buffer
+    __delay_cycles(10486); // ~10 ms idle line (MCLK 1048576 Hz / 100) so the PC receiver recovers from the reset glitch before the first byte
+    uart_send_string("Hello \r\n");
     
-
     P1DIR |= BIT0; //out for LED1
 
     P1DIR &= ~BIT1; // setting pin for button as input
@@ -72,3 +77,4 @@ __interrupt void timer1_isr(void)
     }
     
 }
+
