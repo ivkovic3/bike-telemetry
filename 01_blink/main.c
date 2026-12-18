@@ -6,6 +6,19 @@ void main (void)
 {
     WDTCTL = WDTPW | WDTHOLD; // setting watchdog timer
 
+    P4SEL |= BIT4 | BIT5; // selected bit for uart transmitter and receiver respectively 
+    UCA1CTL1 |= UCSWRST; // disabled uart
+    UCA1BR0 = 109; // baud divider low byte: SMCLK 1048576 / 9600 = 109.23 -> 109
+    UCA1BR1 = 0; // baud divider high byte: 109 fits in 8 bits, so 0
+    UCA1MCTL |= BIT2; // modulation UCBRS = 2 (fractional part of 109.23) 
+    UCA1CTL1 |= UCSSEL1; // enable SMCLK for baud rate
+
+    UCA1CTL1 &= ~UCSWRST; // enabled uart
+    __delay_cycles(10486); // waiting 
+    while((UCA1IFG & UCTXIFG) == 0){} //asking if buffer is taken, if it is then do nothing
+    UCA1TXBUF = 'A'; // writing A in TX buffer
+    
+
     P1DIR |= BIT0; //out for LED1
 
     P1DIR &= ~BIT1; // setting pin for button as input
@@ -25,7 +38,7 @@ void main (void)
     TA1CTL = TASSEL__ACLK | MC__STOP; // aclk on: generating in stop mode
 
     TA0CCTL0 |= CCIE; //setting interrupt for timer A0
-    TA0CCR0 = 16384 - 1; //upper value for timer A1: half a second
+    TA0CCR0 = 16384 - 1; //upper value for timer A0: half a second
     TA0CTL = TASSEL__ACLK | MC__UP; // aclk in up mode
    __enable_interrupt();
     while(1){}
@@ -36,6 +49,7 @@ void main (void)
 __interrupt void timer0_isr(void)
 {
     P4OUT ^= BIT7;
+    
 }
 
 #pragma vector = PORT1_VECTOR
