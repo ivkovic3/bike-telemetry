@@ -101,7 +101,4 @@ __interrupt void uart_rx_isr(void)
     received_byte = UCA1RXBUF; // reading RXBUF also clears UCRXUFG
     flag_new_byte_rx = 1; // tell main a new byte is waiting
     
-
-
-
 }
