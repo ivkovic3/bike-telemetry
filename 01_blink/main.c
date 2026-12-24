@@ -1,7 +1,9 @@
 #include <msp430.h>
 #include <stdint.h>
 
-volatile uint8_t flag_button_tx = 0;
+volatile uint8_t flag_button_tx = 0; //global flag tx
+volatile uint8_t flag_new_byte_rx = 0;  // set in RX ISR when a new byte arrives, cleared in main
+volatile char received_byte; // last byte received over UART, written in RX ISR, read in main
 
 void uart_send_string(const char *s){
     while( *s != '\0'){
@@ -24,6 +26,8 @@ void main (void)
 
     UCA1CTL1 &= ~UCSWRST; // enabled uart
     __delay_cycles(10486); // ~10 ms idle line (MCLK 1048576 Hz / 100) so the PC receiver recovers from the reset glitch before the first byte
+
+    UCA1IE |= UCRXIE; // enable RX interrupt (after releasing UCSWRST, because reset clears it)
     
     P1DIR |= BIT0; //out for LED1
 
@@ -51,6 +55,12 @@ void main (void)
         if(flag_button_tx == 1){ //asking if flag is up
             flag_button_tx = 0; //clear before sending, so a press during sending isnt lost
             uart_send_string("Hello\r\n");
+        }
+        if(flag_new_byte_rx == 1){ //new byte received?
+            flag_new_byte_rx = 0; // clear before sending
+            while((UCA1IFG & UCTXIFG) == 0){} //wait until TX buffer os free
+            UCA1TXBUF = received_byte; // echo the byte back to the PC
+
         }
     }
         
@@ -85,3 +95,13 @@ __interrupt void timer1_isr(void)
     
 }
 
+#pragma vector = USCI_A1_VECTOR
+__interrupt void uart_rx_isr(void)
+{
+    received_byte = UCA1RXBUF; // reading RXBUF also clears UCRXUFG
+    flag_new_byte_rx = 1; // tell main a new byte is waiting
+    
+
+
+
+}
